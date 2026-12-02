@@ -26,7 +26,7 @@ shown every time you open a terminal and managed with two short commands.
 - **Board.** As many sections as you like (Tasks, Plans, Learning, Bugs, Ideas…), side by side or stacked on narrow windows.
 - **Two commands.** `add "text"` and `del 2`, and you can rename them.
 - **One file to configure.** Plain bash, every option is documented inside.
-- **No dependencies.** A single bash script. Works on Linux and macOS (bash 3.2+), with bash and zsh. Respects [`NO_COLOR`](https://no-color.org) and falls back to 256 colors when truecolor isn't available.
+- **No dependencies.** A single bash script. Works on Linux, macOS (bash 3.2+) and Windows (Git Bash, WSL), with bash and zsh. Respects [`NO_COLOR`](https://no-color.org) and falls back to 256 colors when truecolor isn't available.
 
 ## Install
 
@@ -48,6 +48,13 @@ The installer:
 3. adds one line to `~/.bashrc` and/or `~/.zshrc`, between `# >>> termboard >>>` markers.
 
 Open a new terminal, and that's it.
+
+### Windows
+
+termboard runs in **Git Bash** (comes with [Git for Windows](https://git-scm.com/download/win)) and in **WSL**.
+Open Git Bash and run the same `curl … | bash` command; in WSL, it's just Linux.
+In [Windows Terminal](https://aka.ms/terminal) you get full 24-bit colors.
+PowerShell and cmd aren't supported yet.
 
 ## Usage
 
@@ -174,7 +181,7 @@ tests/run.sh             # smoke tests in a throwaway HOME
 tests/run.sh /bin/bash   # with a specific bash, e.g. macOS bash 3.2
 ```
 
-CI runs ShellCheck and the tests on Linux and macOS (bash 3.2 and 5, zsh).
+CI runs ShellCheck and the tests on Linux, macOS (bash 3.2 and 5, zsh) and Windows (Git Bash).
 
 ## License
 

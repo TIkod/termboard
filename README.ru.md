@@ -26,7 +26,7 @@
 - **Доска.** Сколько угодно разделов (Задачи, Планы, Обучение, Баги, Идеи…). Они стоят рядом, а в узком окне друг под другом.
 - **Две команды.** `add "текст"` и `del 2`, и их можно переименовать.
 - **Один файл настроек.** Обычный bash, каждый параметр описан прямо в файле.
-- **Без зависимостей.** Один bash-скрипт. Работает на Linux и macOS (bash 3.2+), в bash и zsh. Учитывает [`NO_COLOR`](https://no-color.org) и переходит на 256 цветов, если терминал не поддерживает truecolor.
+- **Без зависимостей.** Один bash-скрипт. Работает на Linux, macOS (bash 3.2+) и Windows (Git Bash, WSL), в bash и zsh. Учитывает [`NO_COLOR`](https://no-color.org) и переходит на 256 цветов, если терминал не поддерживает truecolor.
 
 ## Установка
 
@@ -48,6 +48,13 @@ cd termboard && ./install.sh
 3. добавляет одну строку в `~/.bashrc` и/или `~/.zshrc` между метками `# >>> termboard >>>`.
 
 Откройте новый терминал — готово.
+
+### Windows
+
+termboard работает в **Git Bash** (устанавливается вместе с [Git for Windows](https://git-scm.com/download/win)) и в **WSL**.
+Откройте Git Bash и выполните ту же команду `curl … | bash`; в WSL всё как в обычном Linux.
+В [Windows Terminal](https://aka.ms/terminal) цвета будут полными, 24-битными.
+PowerShell и cmd пока не поддерживаются.
 
 ## Использование
 
@@ -177,7 +184,7 @@ tests/run.sh             # тесты во временной домашней �
 tests/run.sh /bin/bash   # с конкретным bash, например bash 3.2 на macOS
 ```
 
-CI запускает ShellCheck и тесты на Linux и macOS (bash 3.2 и 5, zsh).
+CI запускает ShellCheck и тесты на Linux, macOS (bash 3.2 и 5, zsh) и Windows (Git Bash).
 
 ## Лицензия
 

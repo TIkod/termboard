@@ -44,4 +44,5 @@ jobs:
         run: |
           export TERMBOARD_DATA="$RUNNER_TEMP/tb" COLUMNS=120
           time ./termboard >/dev/null
-          ./termboard | head -12
+          ./termboard > "$RUNNER_TEMP/out.txt"
+          head -12 "$RUNNER_TEMP/out.txt"
