@@ -43,8 +43,10 @@ printf 'LOGO_TEXT=TICODE\nLOGO_STYLE=split\nLOGO_SPLIT=2\nLOGO_COLORS=("#e61e2d"
 out="$(NO_COLOR='' COLORTERM=truecolor tb logo | head -1)"
 check "split: 1st color"     $'\033[1;38;2;230;30;45m' "$out"
 check "split: 2nd color"     $'\033[1;38;2;30;110;255m' "$out"
-out="$(NO_COLOR='' COLORTERM='' TERM_PROGRAM='' tb logo | head -1)"
+out="$(NO_COLOR='' COLORTERM='' TERM_PROGRAM='' WT_SESSION='' tb logo | head -1)"
 check "256-color fallback"   $'\033[1;38;5;' "$out"
+out="$(NO_COLOR='' COLORTERM='' TERM_PROGRAM='' WT_SESSION=1 tb logo | head -1)"
+check "Windows Terminal"     $'\033[1;38;2;230;30;45m' "$out"
 check "NO_COLOR"             "████████╗██╗ ██████╗" "$(tb logo | head -1)"
 
 # ── greeting ──

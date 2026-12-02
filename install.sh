@@ -75,10 +75,14 @@ if [ "$hooked" -eq 0 ]; then
     *)     hook "$HOME/.bashrc" bash ;;
   esac
 fi
-# macOS Terminal opens login shells that read ~/.bash_profile, not ~/.bashrc
-if [ "$(uname -s)" = "Darwin" ] && [ -f "$HOME/.bash_profile" ] && ! grep -q 'bashrc' "$HOME/.bash_profile"; then
-  hook "$HOME/.bash_profile" bash
-fi
+# macOS Terminal and Git Bash on Windows open login shells that read
+# ~/.bash_profile; make sure it reaches termboard too.
+case "$(uname -s)" in
+  Darwin|MINGW*|MSYS*|CYGWIN*)
+    if [ -f "$HOME/.bash_profile" ] && ! grep -q 'bashrc' "$HOME/.bash_profile"; then
+      hook "$HOME/.bash_profile" bash
+    fi ;;
+esac
 
 echo
 say "Done! Open a new terminal, or run:  exec \$SHELL"

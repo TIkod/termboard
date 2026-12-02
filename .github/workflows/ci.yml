@@ -28,3 +28,20 @@ jobs:
       - name: Tests (macOS system bash 3.2)
         if: runner.os == 'macOS'
         run: /bin/bash tests/run.sh /bin/bash
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash   # Git Bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Line endings stay LF
+        run: file termboard install.sh tests/run.sh; ! grep -l $'\r' termboard install.sh tests/run.sh
+      - name: Tests (Git Bash)
+        run: bash tests/run.sh bash
+      - name: Startup time
+        run: |
+          export TERMBOARD_DATA="$RUNNER_TEMP/tb" COLUMNS=120
+          time ./termboard >/dev/null
+          ./termboard | head -12

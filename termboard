@@ -22,16 +22,24 @@ _tb_utf8() {
 _tb_utf8
 
 # ───────────────────────────── paths ──────────────────────────────
-TB_SELF="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)/$(basename "${BASH_SOURCE[0]:-$0}")"
+TB_SELF="${BASH_SOURCE[0]:-$0}"
+case "$TB_SELF" in /*) ;; *) TB_SELF="$PWD/${TB_SELF#./}" ;; esac
 TB_CONFIG="${TERMBOARD_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/termboard/config.sh}"
 TB_DATA="${TERMBOARD_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/termboard}"
 
+# _tb_upper <text> → REPLY in upper case (no subshell on bash 4+)
+if [ "${BASH_VERSINFO[0]}" -ge 4 ]; then
+  _tb_upper() { REPLY="${1^^}"; }
+else
+  _tb_upper() { REPLY="$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')"; }
+fi
+
 # ──────────────────────────── defaults ────────────────────────────
 # Every value can be overridden in the config file (see config.example.sh).
-_tb_user="$(id -un 2>/dev/null || echo "${USER:-user}")"
-USER_NAME="$(printf '%s' "${_tb_user:0:1}" | tr '[:lower:]' '[:upper:]')${_tb_user:1}"
-
-LOGO_TEXT="$(printf '%s' "$_tb_user" | tr '[:lower:]' '[:upper:]')"
+_tb_user="${USER:-${USERNAME:-}}"
+[ -z "$_tb_user" ] && _tb_user="$(id -un 2>/dev/null || echo user)"
+_tb_upper "${_tb_user:0:1}"; USER_NAME="$REPLY${_tb_user:1}"
+_tb_upper "$_tb_user"; LOGO_TEXT="$REPLY"
 LOGO_FONT="shadow"                 # shadow | figlet:<font> | file:<path> | none
 LOGO_STYLE="gradient"              # solid | split | gradient
 LOGO_COLORS=("#00c8ff" "#b400ff")
@@ -92,7 +100,7 @@ if [ "$TRUECOLOR" = "auto" ]; then
     truecolor|24bit) TRUECOLOR=true ;;
     *) case "${TERM_PROGRAM:-}" in
          iTerm.app|WezTerm|vscode|Hyper|Tabby|ghostty) TRUECOLOR=true ;;
-         *) TRUECOLOR=false ;;
+         *) if [ -n "${WT_SESSION:-}" ]; then TRUECOLOR=true; else TRUECOLOR=false; fi ;;
        esac ;;
   esac
 fi
@@ -123,13 +131,15 @@ _tb_esc "$MUTED_COLOR"; C_MUTED=$REPLY
 _tb_esc "${ACCENT_COLORS[0]}" 1; C_ACC1=$REPLY
 _tb_esc "${ACCENT_COLORS[1]:-${ACCENT_COLORS[0]}}" 1; C_ACC2=$REPLY
 
-_tb_cols() {
-  local c="${COLUMNS:-}"
-  [ -z "$c" ] && c="$(tput cols 2>/dev/null)"
-  [ -z "$c" ] && c=80
-  echo "$c"
+_tb_cols() {   # → COLS
+  COLS="${COLUMNS:-}"
+  [ -z "$COLS" ] && COLS="$(tput cols 2>/dev/null)"
+  case "$COLS" in ''|*[!0-9]*) COLS=80 ;; esac
 }
-_tb_pad() { [ "$1" -gt 0 ] && printf '%*s' "$1" ''; }
+_tb_pad() {    # _tb_pad <n> → PAD (n spaces)
+  PAD=""
+  [ "$1" -gt 0 ] && printf -v PAD '%*s' "$1" ''
+}
 
 # ─────────────────────────── shadow font ──────────────────────────
 # Block font with a box-drawing shadow, 6 rows high.
@@ -205,8 +215,8 @@ _tb_build_logo() {
       fi
       font="shadow" ;;
   esac
-  local text
-  text="$(printf '%s' "$LOGO_TEXT" | tr '[:lower:]' '[:upper:]')"
+  _tb_upper "$LOGO_TEXT"
+  local text="$REPLY"
   LOGO_LINES=("" "" "" "" "" "")
   local col=0
   for ((i = 0; i < ${#text}; i++)); do
@@ -215,7 +225,8 @@ _tb_build_logo() {
     w=0
     for r in 0 1 2 3 4 5; do [ "${#GL[r]}" -gt "$w" ] && w=${#GL[r]}; done
     for r in 0 1 2 3 4 5; do
-      LOGO_LINES[r]+="${GL[r]}$(_tb_pad $((w - ${#GL[r]})))"
+      _tb_pad $((w - ${#GL[r]}))
+      LOGO_LINES[r]+="${GL[r]}$PAD"
     done
     col=$((col + w))
     LOGO_BOUNDS+=("$col")
@@ -229,8 +240,8 @@ _tb_logo() {
   for l in "${LOGO_LINES[@]}"; do [ "${#l}" -gt "$width" ] && width=${#l}; done
   local indent="$LOGO_INDENT"
   if [ "$LOGO_ALIGN" = "center" ]; then
-    local cols; cols=$(_tb_cols)
-    indent=$(((cols - width) / 2)); [ "$indent" -lt 0 ] && indent=0
+    _tb_cols
+    indent=$(((COLS - width) / 2)); [ "$indent" -lt 0 ] && indent=0
   fi
   local bold=""; [ "$LOGO_BOLD" = "true" ] && bold=1
   local n=${#LOGO_COLORS[@]}
@@ -268,8 +279,9 @@ _tb_logo() {
       fi ;;
   esac
   local out prev
+  _tb_pad "$indent"; local ind="$PAD"
   for l in "${LOGO_LINES[@]}"; do
-    out="$(_tb_pad "$indent")"
+    out="$ind"
     if [ "${#esc[@]}" -le 1 ]; then
       out+="${esc[0]:-}$l"
     else
@@ -286,18 +298,21 @@ _tb_logo() {
 # ─────────────────────────── greeting ─────────────────────────────
 _tb_greeting() {
   local hour msg date time host info
-  hour=$((10#$(date +%H)))
+  { read -r hour; read -r time; } <<EOF_TB
+$(date +"%H%n$TIME_FORMAT")
+EOF_TB
+  hour=$((10#$hour))
   if   [ "$hour" -ge 5 ]  && [ "$hour" -lt 12 ]; then msg="$GREETING_MORNING"
   elif [ "$hour" -ge 12 ] && [ "$hour" -lt 18 ]; then msg="$GREETING_AFTERNOON"
   elif [ "$hour" -ge 18 ] && [ "$hour" -lt 23 ]; then msg="$GREETING_EVENING"
   else msg="$GREETING_NIGHT"; fi
   msg="${msg//\{name\}/$USER_NAME}"
-  date="$(LC_ALL="$DATE_LOCALE" date +"$DATE_FORMAT" 2>/dev/null | tr -s ' ')"
+  date="$(LC_ALL="$DATE_LOCALE" date +"$DATE_FORMAT" 2>/dev/null)"
+  while [ "${date#*  }" != "$date" ]; do date="${date//  / }"; done
   date="${date# }"
   if [ "$DATE_CAPITALIZE" = "true" ] && [ "${BASH_VERSINFO[0]}" -ge 4 ]; then date="${date^}"; fi
-  time="$(date +"$TIME_FORMAT")"
   host="$INFO_HOST"
-  if [ -z "$host" ]; then host="$(hostname 2>/dev/null || uname -n)"; host="${host%%.*}"; fi
+  if [ -z "$host" ]; then host="${HOSTNAME:-}"; [ -z "$host" ] && host="$(uname -n)"; host="${host%%.*}"; fi
   info="${C_MUTED}${INFO_LINE}"
   info="${info//\{user\}/${C_ACC1}${INFO_USER:-$_tb_user}${C_MUTED}}"
   info="${info//\{host\}/${C_ACC2}${host}${C_MUTED}}"
@@ -317,15 +332,14 @@ _tb_section() {
 }
 # _tb_find_section <word> → index or 1 (not found)
 _tb_find_section() {
-  local i w
-  w="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
+  local i w="$1"
+  if [ "${BASH_VERSINFO[0]}" -ge 4 ]; then w="${w,,}"; else w="$(printf '%s' "$w" | tr '[:upper:]' '[:lower:]')"; fi
   for ((i = 0; i < ${#SECTIONS[@]}; i++)); do
     _tb_section "$i"
     if [ "$w" = "$S_ID" ] || [ "$w" = "${S_ID}s" ]; then REPLY=$i; return 0; fi
   done
   return 1
 }
-_tb_file() { echo "$TB_DATA/$1.txt"; }
 _tb_read() {   # _tb_read <file> → ITEMS
   ITEMS=()
   local l
@@ -336,30 +350,34 @@ _tb_read() {   # _tb_read <file> → ITEMS
 # _tb_column <index> <width> → COL (lines exactly <width> columns wide)
 _tb_column() {
   _tb_section "$1"
-  local w="$2" e t i max
+  local w="$2" e t i max num
   _tb_esc "$S_COLOR" 1; e=$REPLY
-  _tb_read "$(_tb_file "$S_ID")"
+  _tb_read "$TB_DATA/$S_ID.txt"
   COL=()
   local head="┌─ $S_TITLE (${#ITEMS[@]})"
-  COL+=("${C_MUTED}┌─${C_RESET} ${e}${S_TITLE}${C_RESET} ${C_MUTED}(${#ITEMS[@]})${C_RESET}$(_tb_pad $((w - ${#head})))")
+  _tb_pad $((w - ${#head}))
+  COL+=("${C_MUTED}┌─${C_RESET} ${e}${S_TITLE}${C_RESET} ${C_MUTED}(${#ITEMS[@]})${C_RESET}$PAD")
   if [ "${#ITEMS[@]}" -eq 0 ]; then
     t="$BOARD_EMPTY_TEXT"; max=$((w - 4))
     [ "${#t}" -gt "$max" ] && t="${t:0:max-1}…"
-    COL+=("${C_MUTED}│  ${t}${C_RESET}$(_tb_pad $((w - 3 - ${#t})))")
+    _tb_pad $((w - 3 - ${#t}))
+    COL+=("${C_MUTED}│  ${t}${C_RESET}$PAD")
   fi
   max=$((w - 7))
   for ((i = 0; i < ${#ITEMS[@]}; i++)); do
     t="${ITEMS[i]}"
     [ "${#t}" -gt "$max" ] && t="${t:0:max-1}…"
-    COL+=("${C_MUTED}│${C_RESET} ${e}$(printf '%2d.' $((i + 1)))${C_RESET} ${C_TEXT}${t}${C_RESET}$(_tb_pad $((w - 6 - ${#t})))")
+    _tb_pad $((w - 6 - ${#t})); printf -v num '%2d.' $((i + 1))
+    COL+=("${C_MUTED}│${C_RESET} ${e}${num}${C_RESET} ${C_TEXT}${t}${C_RESET}$PAD")
   done
-  COL+=("${C_MUTED}└─${C_RESET}$(_tb_pad $((w - 2)))")
+  _tb_pad $((w - 2))
+  COL+=("${C_MUTED}└─${C_RESET}$PAD")
 }
 
 _tb_board() {
   local n=${#SECTIONS[@]} cols w i r
   [ "$n" -eq 0 ] && return 0
-  cols=$(_tb_cols)
+  _tb_cols; cols=$COLS
   w=$(((cols - 2 - 3 * (n - 1)) / n))
   [ "$w" -gt "$BOARD_MAX_COL_WIDTH" ] && w=$BOARD_MAX_COL_WIDTH
   echo
@@ -377,7 +395,7 @@ _tb_board() {
       heights+=("${#COL[@]}"); [ "${#COL[@]}" -gt "$max" ] && max=${#COL[@]}
       for ((r = 0; r < ${#COL[@]}; r++)); do all+=("${COL[r]}"); done
     done
-    local line off blank; blank="$(_tb_pad "$w")"
+    local line off blank; _tb_pad "$w"; blank="$PAD"
     for ((r = 0; r < max; r++)); do
       line="  "; off=0
       for ((i = 0; i < n; i++)); do
@@ -385,7 +403,8 @@ _tb_board() {
         if [ "$r" -lt "${heights[i]}" ]; then line+="${all[off + r]}"; else line+="$blank"; fi
         off=$((off + heights[i]))
       done
-      printf '%s\n' "$line" | sed 's/[[:space:]]*$//'
+      line="${line%"${line##*[! ]}"}"
+      printf '%s\n' "$line"
     done
   fi
   echo
@@ -404,7 +423,7 @@ cmd_add() {
   [ -z "$text" ] && { _tb_usage_add; return 1; }
   _tb_section "$idx"; _tb_esc "$S_COLOR" 1
   mkdir -p "$TB_DATA"
-  printf '%s\n' "$text" >> "$(_tb_file "$S_ID")"
+  printf '%s\n' "$text" >> "$TB_DATA/$S_ID.txt"
   local msg="${MSG_ADDED//\{section\}/$S_TITLE}"
   printf '  %s+%s %s\n' "$REPLY" "$C_RESET" "${msg//\{text\}/$text}"
   [ "$BOARD_AFTER_CHANGE" = "true" ] && _tb_board
@@ -416,7 +435,7 @@ cmd_del() {
   if [ "$#" -gt 1 ] && _tb_find_section "$1"; then idx=$REPLY; shift; fi
   [ "$#" -eq 0 ] && { _tb_usage_del; return 1; }
   _tb_section "$idx"
-  local file; file="$(_tb_file "$S_ID")"
+  local file="$TB_DATA/$S_ID.txt"
   _tb_read "$file"
   local a nums=""
   _tb_esc "#ff5562" 1; local red=$REPLY
@@ -503,7 +522,7 @@ cmd_edit() {
   local target="$TB_CONFIG"
   if [ -n "${1:-}" ]; then
     _tb_find_section "$1" || { echo "termboard: unknown section '$1' (sections: $(_tb_ids))" >&2; return 1; }
-    _tb_section "$REPLY"; mkdir -p "$TB_DATA"; target="$(_tb_file "$S_ID")"; touch "$target"
+    _tb_section "$REPLY"; mkdir -p "$TB_DATA"; target="$TB_DATA/$S_ID.txt"; touch "$target"
   fi
   "${EDITOR:-${VISUAL:-nano}}" "$target"
 }
