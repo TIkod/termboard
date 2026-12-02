@@ -73,3 +73,13 @@ SECTIONS=(
 # BOARD_MAX_COL_WIDTH=44
 # BOARD_MIN_COL_WIDTH=22             # narrower than this → sections stack vertically
 # BOARD_AFTER_CHANGE=true            # show the board after add / del
+
+# ── Messages (translate them if you like) ─────────────────────────────
+# MSG_ADDED="Added to {section}: {text}"
+# MSG_REMOVED="Removed from {section}: {text}"
+# MSG_NOT_FOUND="{section} has no item #{n} (total: {total})"
+# Russian example:
+#   BOARD_EMPTY_TEXT="пусто"
+#   MSG_ADDED="Добавлено в {section}: {text}"
+#   MSG_REMOVED="Удалено из {section}: {text}"
+#   MSG_NOT_FOUND="В разделе {section} нет пункта №{n} (всего: {total})"

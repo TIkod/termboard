@@ -74,6 +74,11 @@ check "del in section"       "Removed from Plans: Big plan" "$(tb del plan 1)"
 check "empty section text"   "nothing here" "$(tb board)"
 check "narrow → stacked"     "┌─ Learning (1)" "$(COLUMNS=40 tb board)"
 
+printf 'MSG_ADDED="Добавлено в {section}: {text}"\nMSG_NOT_FOUND="Нет №{n} из {total}"\nBOARD_EMPTY_TEXT="пусто"\n' > "$TERMBOARD_CONFIG"
+check "translated add"       "Добавлено в Tasks: тест" "$(tb add "тест")"
+check "translated not found" "Нет №9 из 2" "$(tb del 9 2>&1)"
+check "translated empty"     "пусто" "$(tb board)"
+
 # ── custom sections & commands ──
 printf 'SECTIONS=("bug|Bugs|#ff0000" "idea|Ideas|#00ff00")\nCMD_ADD=todo\nCMD_DEL=rm\nCMD_SHOW=my/board\n' > "$TERMBOARD_CONFIG"
 check "custom default sect." "Added to Bugs: Crash" "$(tb add Crash)"

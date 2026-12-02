@@ -72,6 +72,9 @@ SECTIONS=(
   "learn|Learning|#3fb950"
 )
 BOARD_EMPTY_TEXT="nothing here"
+MSG_ADDED="Added to {section}: {text}"
+MSG_REMOVED="Removed from {section}: {text}"
+MSG_NOT_FOUND="{section} has no item #{n} (total: {total})"
 BOARD_MAX_COL_WIDTH=44
 BOARD_MIN_COL_WIDTH=22
 BOARD_AFTER_CHANGE=true
@@ -402,7 +405,8 @@ cmd_add() {
   _tb_section "$idx"; _tb_esc "$S_COLOR" 1
   mkdir -p "$TB_DATA"
   printf '%s\n' "$text" >> "$(_tb_file "$S_ID")"
-  printf '  %s+%s Added to %s: %s\n' "$REPLY" "$C_RESET" "$S_TITLE" "$text"
+  local msg="${MSG_ADDED//\{section\}/$S_TITLE}"
+  printf '  %s+%s %s\n' "$REPLY" "$C_RESET" "${msg//\{text\}/$text}"
   [ "$BOARD_AFTER_CHANGE" = "true" ] && _tb_board
   return 0
 }
@@ -418,14 +422,16 @@ cmd_del() {
   _tb_esc "#ff5562" 1; local red=$REPLY
   for a in "$@"; do
     if ! [[ "$a" =~ ^[0-9]+$ ]] || [ "$a" -lt 1 ] || [ "$a" -gt "${#ITEMS[@]}" ]; then
-      printf '  %s✗%s %s has no item #%s (total: %d)\n' "$red" "$C_RESET" "$S_TITLE" "$a" "${#ITEMS[@]}" >&2
+      local msg="${MSG_NOT_FOUND//\{section\}/$S_TITLE}"; msg="${msg//\{n\}/$a}"
+      printf '  %s✗%s %s\n' "$red" "$C_RESET" "${msg//\{total\}/${#ITEMS[@]}}" >&2
       return 1
     fi
     nums+=" $a"
   done
   # shellcheck disable=SC2086  # $nums is a space-separated list on purpose
   for a in $(printf '%s\n' $nums | sort -nu); do
-    printf '  %s−%s Removed from %s: %s\n' "$red" "$C_RESET" "$S_TITLE" "${ITEMS[a - 1]}"
+    local msg="${MSG_REMOVED//\{section\}/$S_TITLE}"
+    printf '  %s−%s %s\n' "$red" "$C_RESET" "${msg//\{text\}/${ITEMS[a - 1]}}"
   done
   local i keep=()
   for ((i = 0; i < ${#ITEMS[@]}; i++)); do

@@ -2,6 +2,8 @@
 
 # termboard
 
+**English** · [Русский](README.ru.md)
+
 **Your brand in the terminal.**
 A big logo, a greeting with date & time, and a tiny board for tasks, plans and anything else,
 shown every time you open a terminal and managed with two short commands.
@@ -20,7 +22,7 @@ shown every time you open a terminal and managed with two short commands.
 
 - **Your own logo.** Any text in a built-in block font, a [figlet](http://www.figlet.org/) font, or your own ASCII art from a file.
 - **Your colors.** One solid color, a two-color split (great for brand names) or a gradient through any number of colors.
-- **Greeting.** "Good morning / afternoon / evening / night" with your name, date and time, in any language.
+- **Greeting.** "Good morning / afternoon / evening / night" with your name, date and time. Every text can be translated.
 - **Board.** As many sections as you like (Tasks, Plans, Learning, Bugs, Ideas…), side by side or stacked on narrow windows.
 - **Two commands.** `add "text"` and `del 2`, and you can rename them.
 - **One file to configure.** Plain bash, every option is documented inside.
@@ -97,6 +99,8 @@ LOGO_COLORS=("#e61e2d" "#1e6eff")
 | `LOGO_SPLIT` | `2` | letters painted with the first color in `split` style |
 | `LOGO_ALIGN` | `left` | `left`, `center` |
 
+The built-in font covers Latin letters only. For other alphabets, use a figlet font that supports them or your own art via `file:`.
+
 ### Greeting
 
 ```bash
@@ -125,6 +129,17 @@ SECTIONS=(             # "id|Title|#color"; the first one is the default
 
 Command names may contain letters, digits, `_` and `-`. Names of system commands (`rm`, `ls`, `cd`, `cat` …) are refused on purpose, so `rm file` keeps deleting files.
 Lists are plain text files in `~/.local/share/termboard/<id>.txt`, one item per line, so they're easy to edit, sync or back up.
+
+### Messages
+
+Every message can be translated:
+
+```bash
+BOARD_EMPTY_TEXT="nothing here"
+MSG_ADDED="Added to {section}: {text}"
+MSG_REMOVED="Removed from {section}: {text}"
+MSG_NOT_FOUND="{section} has no item #{n} (total: {total})"
+```
 
 ### What to show
 
