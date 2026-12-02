@@ -1,0 +1,30 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ShellCheck
+        run: shellcheck -s bash termboard install.sh config.example.sh tests/run.sh
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install zsh
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y -qq zsh
+      - name: Tests (bash from PATH)
+        run: bash tests/run.sh bash
+      - name: Tests (macOS system bash 3.2)
+        if: runner.os == 'macOS'
+        run: /bin/bash tests/run.sh /bin/bash
